@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doğum Günü</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      /* Arka plan yumuşak gül kurusu rengi ve hafif bir degrade */
+      background:
+        linear-gradient(rgba(255,255,255,0.15) 2px, transparent 2px),
+        linear-gradient(90deg, rgba(255,255,255,0.15) 2px, transparent 2px),
+        linear-gradient(135deg, #b57a82, #965b64, #734047);
+      background-size: 34px 34px, 34px 34px, cover;
+      font-family: Arial, sans-serif;
+      overflow-x: hidden;
+      overflow-y: auto;
+      color: white;
+      text-align: center;
+    }
+
+    .watermark {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-25deg);
+      font-size: clamp(24px, 7vw, 45px);
+      font-weight: bold;
+      color: rgba(255, 255, 255, 0.12);
+      z-index: 0;
+      pointer-events: none;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .screen {
+      width: min(92%, 760px);
+      min-height: 470px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 24px;
+      z-index: 2;
+    }
+
+    button {
+      border: 4px solid #fff;
+      background: #f59e0b;
+      color: #111827;
+      padding: 18px 34px;
+      font-size: 22px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 8px 8px 0 #000;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      transition: 0.15s;
+    }
+
+    button:hover {
+      transform: translate(3px, 3px);
+      box-shadow: 5px 5px 0 #000;
+    }
+
+    button.hide {
+      display: none;
+    }
+
+    .message {
+      display: none;
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 900;
+      line-height: 1.25;
+      margin-bottom: 45px;
+      color: #fde68a;
+      text-shadow:
+        4px 4px 0 #000,
+        0 0 16px rgba(253, 230, 138, 0.45);
+      animation: messagePop 0.6s ease forwards;
+    }
+
+    .message.show {
+      display: block;
+    }
+
+    @keyframes messagePop {
+      from {
+        transform: scale(0.65);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .kids {
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 36px;
+      height: 160px;
+    }
+
+    .kids.show {
+      display: flex;
+    }
+
+    .kid {
+      width: 72px;
+      height: 132px;
+      position: relative;
+      animation: jump 0.7s infinite ease-in-out;
+      image-rendering: pixelated;
+    }
+
+    .kid:nth-child(2) {
+      animation-delay: 0.16s;
+    }
+
+    .kid:nth-child(3) {
+      animation-delay: 0.32s;
+    }
+
+    @keyframes jump {
+      0%, 100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(-36px);
+      }
+    }
+
+    .head {
+      position: absolute;
+      left: 18px;
+      top: 0;
+      width: 36px;
+      height: 36px;
+      background: #f8c78d;
+      box-shadow:
+        0 0 0 4px #000,
+        8px -8px 0 #3b2417,
+        -8px 0 0 #3b2417;
+    }
+
+    .eye {
+      position: absolute;
+      top: 14px;
+      width: 6px;
+      height: 6px;
+      background: #000;
+    }
+
+    .eye.left {
+      left: 27px;
+    }
+
+    .eye.right {
+      left: 43px;
+    }
+
+    .smile {
+      position: absolute;
+      left: 32px;
+      top: 25px;
+      width: 16px;
+      height: 5px;
+      background: #000;
+    }
+
+    .body {
+      position: absolute;
+      left: 12px;
+      top: 44px;
+      width: 48px;
+      height: 48px;
+      background: #22c55e;
+      box-shadow: 0 0 0 4px #000;
+    }
+
+    .kid:nth-child(2) .body {
+      background: #38bdf8;
+    }
+
+    .kid:nth-child(3) .body {
+      background: #fb7185;
+    }
+
+    .arm {
+      position: absolute;
+      top: 50px;
+      width: 14px;
+      height: 42px;
+      background: #f8c78d;
+      box-shadow: 0 0 0 4px #000;
+    }
+
+    .arm.left {
+      left: -7px;
+      transform: rotate(22deg);
+    }
+
+    .arm.right {
+      right: -7px;
+      transform: rotate(-22deg);
+    }
+
+    .leg {
+      position: absolute;
+      top: 98px;
+      width: 16px;
+      height: 34px;
+      background: #1f2937;
+      box-shadow: 0 0 0 4px #000;
+    }
+
+    .leg.left {
+      left: 16px;
+    }
+
+    .leg.right {
+      right: 16px;
+    }
+
+    /* Çizgi rengi gül kurusu tonuna uyum sağlaması için koyulaştırıldı */
+    .ground {
+      display: none;
+      width: min(88%, 620px);
+      height: 12px;
+      background: #3a1d22;
+      box-shadow: 0 0 0 4px #fff;
+      margin-top: -8px;
+      margin-bottom: 28px;
+    }
+
+    .ground.show {
+      display: block;
+    }
+
+    .cake-area {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      animation: messagePop 0.6s ease forwards;
+      position: relative;
+      z-index: 5;
+    }
+
+    .cake-area.show {
+      display: flex;
+    }
+
+    .cake {
+      position: relative;
+      width: 170px;
+      height: 125px;
+      margin-top: 10px;
+    }
+
+    .flame {
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 22px;
+      height: 32px;
+      background: #facc15;
+      border-radius: 50% 50% 50% 50%;
+      box-shadow: 0 0 18px #facc15, 0 0 30px #f97316;
+      animation: flameMove 0.35s infinite alternate;
+      z-index: 5;
+    }
+
+    .flame.off {
+      display: none;
+    }
+
+    @keyframes flameMove {
+      from {
+        transform: translateX(-50%) scale(1);
+      }
+      to {
+        transform: translateX(-50%) scale(1.18);
+      }
+    }
+
+    .candle {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 45px;
+      background: repeating-linear-gradient(
+        45deg,
+        #ffffff,
+        #ffffff 7px,
+        #ef4444 7px,
+        #ef4444 14px
+      );
+      box-shadow: 0 0 0 3px #000;
+      z-index: 4;
+    }
+
+    .cake-top {
+      position: absolute;
+      bottom: 58px;
+      left: 20px;
+      width: 130px;
+      height: 42px;
+      background: #f9a8d4;
+      box-shadow: 0 0 0 4px #000;
+      z-index: 3;
+    }
+
+    .cake-bottom {
+      position: absolute;
+      bottom: 10px;
+      left: 0;
+      width: 170px;
+      height: 58px;
+      background: #fb7185;
+      box-shadow: 0 0 0 4px #000;
+      z-index: 2;
+    }
+
+    .plate {
+      position: absolute;
+      bottom: 0;
+      left: -12px;
+      width: 194px;
+      height: 14px;
+      background: #e5e7eb;
+      box-shadow: 0 0 0 4px #000;
+      z-index: 1;
+    }
+
+    .blow-btn {
+      padding: 10px 22px;
+      font-size: 18px;
+      box-shadow: 5px 5px 0 black;
+      position: relative;
+      z-index: 10;
+      margin-top: 5px;
+    }
+
+    .blow-btn.hide {
+      display: none;
+    }
+
+    .blow-text {
+      font-size: 19px;
+      font-weight: bold;
+      color: #fde68a;
+      text-shadow: 2px 2px 0 #000;
+      display: none;
+    }
+
+    .blow-text.show {
+      display: block;
+    }
+
+    .star {
+      position: absolute;
+      display: none;
+      font-size: 26px;
+      animation: float 1.5s infinite ease-in-out;
+    }
+
+    .star.show {
+      display: block;
+    }
+
+    .star.s1 {
+      left: 10%;
+      top: 20%;
+      animation-delay: 0s;
+    }
+
+    .star.s2 {
+      right: 12%;
+      top: 17%;
+      animation-delay: 0.3s;
+    }
+
+    .star.s3 {
+      left: 18%;
+      bottom: 18%;
+      animation-delay: 0.6s;
+    }
+
+    .star.s4 {
+      right: 20%;
+      bottom: 20%;
+      animation-delay: 0.9s;
+    }
+
+    @keyframes float {
+      0%, 100% {
+        transform: translateY(0) rotate(0deg);
+      }
+      50% {
+        transform: translateY(-14px) rotate(10deg);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .kids {
+        gap: 20px;
+        height: 145px;
+      }
+      .kid {
+        transform: scale(0.85);
+      }
+      button {
+        font-size: 17px;
+        padding: 15px 24px;
+      }
+      .cake {
+        transform: scale(0.9);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="watermark">tüm hakları nvmemreye aittir</div>
+
+  <div class="screen">
+    <button id="btn" onclick="showBirthday()">Doğum gününüz ise tıklayınız</button>
+
+    <div id="message" class="message">
+      Doğum gününüz kutlu olsun Aslı hocam<br>
+      nice senelere :)
+    </div>
+
+    <div id="kids" class="kids">
+      <div class="kid">
+        <div class="head"></div>
+        <div class="eye left"></div>
+        <div class="eye right"></div>
+        <div class="smile"></div>
+        <div class="body"></div>
+        <div class="arm left"></div>
+        <div class="arm right"></div>
+        <div class="leg left"></div>
+        <div class="leg right"></div>
+      </div>
+
+      <div class="kid">
+        <div class="head"></div>
+        <div class="eye left"></div>
+        <div class="eye right"></div>
+        <div class="smile"></div>
+        <div class="body"></div>
+        <div class="arm left"></div>
+        <div class="arm right"></div>
+        <div class="leg left"></div>
+        <div class="leg right"></div>
+      </div>
+
+      <div class="kid">
+        <div class="head"></div>
+        <div class="eye left"></div>
+        <div class="eye right"></div>
+        <div class="smile"></div>
+        <div class="body"></div>
+        <div class="arm left"></div>
+        <div class="arm right"></div>
+        <div class="leg left"></div>
+        <div class="leg right"></div>
+      </div>
+    </div>
+
+    <div id="ground" class="ground"></div>
+
+    <div id="cakeArea" class="cake-area">
+      <div class="cake">
+        <div id="flame" class="flame"></div>
+        <div class="candle"></div>
+        <div class="cake-top"></div>
+        <div class="cake-bottom"></div>
+        <div class="plate"></div>
+      </div>
+
+      <button id="blowBtn" class="blow-btn" onclick="blowCandle()">Üfle</button>
+      <div id="blowText" class="blow-text"></div>
+    </div>
+
+    <div class="star s1" id="s1">🎉</div>
+    <div class="star s2" id="s2">🎉</div>
+    <div class="star s3" id="s3">🎉</div>
+    <div class="star s4" id="s4">🎉</div>
+  </div>
+
+  <script>
+    // Şarkı dosyasının adını buraya yazın (HTML dosyasıyla aynı klasörde olmalı)
+    const sarki = new Audio('https://lilesnet.com/friends/sound/Happy-Birthday.mp3');
+    sarki.loop = true; // Şarkı bitince tekrar başa sarması için
+
+    function showBirthday() {
+      document.getElementById("btn").classList.add("hide");
+      document.getElementById("message").classList.add("show");
+      document.getElementById("kids").classList.add("show");
+      document.getElementById("ground").classList.add("show");
+      document.getElementById("cakeArea").classList.add("show");
+      document.getElementById("s1").classList.add("show");
+      document.getElementById("s2").classList.add("show");
+      document.getElementById("s3").classList.add("show");
+      document.getElementById("s4").classList.add("show");
+
+      // Butona tıklandığında şarkıyı başlat
+      sarki.play();
+    }
+
+    function blowCandle() {
+      // Mumu söndür ve butonu gizle
+      document.getElementById("flame").classList.add("off");
+      document.getElementById("blowBtn").classList.add("hide");
+      document.getElementById("blowText").classList.add("show");
+      
+      // Konfeti patlatma efekti
+      confetti({
+        particleCount: 150, // Konfeti sayısı
+        spread: 80,         // Yayılma alanı
+        origin: { y: 0.6 }, // Patlama yüksekliği (0 en üst, 1 en alt)
+        colors: ['#facc15', '#ef4444', '#38bdf8', '#22c55e', '#f9a8d4'] // Konfeti renkleri
+      });
+    }
+  </script>
+</body>
+</html>
